@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Family Memory</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .touch-scroll {
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .pb-safe {
+            padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-950 text-gray-800 dark:text-gray-100 h-full transition-colors duration-200 antialiased select-none sm:select-auto">
+
+    <div id="app" class="max-w-md mx-auto h-full min-h-screen flex flex-col justify-between shadow-2xl bg-white dark:bg-gray-950 relative overflow-hidden">
+        
+        <!-- Header with Role Indicator -->
+        <header class="sticky top-0 z-20 bg-white/90 dark:bg-gray-950/90 backdrop-blur-md border-b border-gray-100 dark:border-gray-800/80 px-4 py-3 flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-brand-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20 active:scale-95 transition-transform">
+                    <i class="fa-solid fa-heart-pulse text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white leading-tight">Family Memory</h1>
+                    <!-- Mode Badge Button -->
+                    <button onclick="toggleRoleModal()" class="flex items-center gap-1.5 text-[11px] font-bold tracking-wide uppercase px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 active:scale-95 transition-all">
+                        <span id="roleBadgeIcon" class="w-2 h-2 rounded-full bg-blue-500"></span>
+                        <span id="roleLabel">Sibling Mode (View Only)</span>
+                        <i class="fa-solid fa-chevron-down text-[9px] opacity-60"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-1">
+                <button onclick="toggleDarkMode()" id="themeBtn" aria-label="Toggle Dark Mode" class="w-11 h-11 rounded-2xl hover:bg-gray-100 dark:hover:bg-gray-800 active:bg-gray-200 dark:active:bg-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 transition-colors">
+                    <i class="fa-solid fa-moon text-xl dark:hidden"></i>
+                    <i class="fa-solid fa-sun text-xl hidden dark:block text-amber-400"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-4 pb-28 overflow-y-auto touch-scroll">
+            
+            <!-- SEARCH & FILTER SECTION -->
+            <div id="homeView" class="space-y-4">
+                <!-- Search Bar -->
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-base pointer-events-none"></i>
+                    <input type="text" id="searchInput" oninput="renderFamilyList()" placeholder="Search family members..." 
+                           class="w-full pl-11 pr-11 py-3.5 bg-gray-100 dark:bg-gray-800/80 border-0 rounded-2xl text-base focus:ring-2 focus:ring-brand-500 text-gray-900 dark:text-white placeholder-gray-400 font-medium transition-all shadow-inner">
+                    <button id="clearSearch" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 active:scale-90 transition-transform">
+                        <i class="fa-solid fa-circle-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Horizontal Category Filters -->
+                <div class="flex space-x-2 overflow-x-auto hide-scrollbar py-1 -mx-4 px-4 touch-scroll">
+                    <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-brand-600 text-white shadow-sm transition-all active:scale-95">
+                        All Members
+                    </button>
+                    <button onclick="setFilter('Sibling')" id="filter-Sibling" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 transition-all active:scale-95">
+                        Siblings
+                    </button>
+                    <button onclick="setFilter('Parent')" id="filter-Parent" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 transition-all active:scale-95">
+                        Parents
+                    </button>
+                    <button onclick="setFilter('Child')" id="filter-Child" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 transition-all active:scale-95">
+                        Children
+                    </button>
+                    <button onclick="setFilter('Extended')" id="filter-Extended" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 transition-all active:scale-95">
+                        Extended
+                    </button>
+                </div>
+
+                <!-- Summary Bar -->
+                <div class="flex justify-between items-center px-1 pt-1">
+                    <p id="countLabel" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">0 Family Members</p>
+                    <span class="text-xs text-gray-400 dark:text-gray-500 font-medium flex items-center gap-1"><i class="fa-solid fa-shield-halved text-brand-500"></i>Private & Secure</span>
+                </div>
+
+                <!-- Family Cards List -->
+                <div id="membersGrid" class="grid grid-cols-1 gap-3.5">
+                    <!-- Cards injected via JS -->
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden text-center py-16 px-4 space-y-3">
+                    <div class="w-20 h-20 bg-gray-100 dark:bg-gray-800/80 rounded-3xl flex items-center justify-center mx-auto text-gray-400 shadow-inner">
+                        <i class="fa-solid fa-users text-3xl"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-800 dark:text-gray-200">No family members found</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 max-w-xs mx-auto leading-relaxed">Your family memory book is clear. Switch to Parent Mode to add your family members.</p>
+                </div>
+            </div>
+
+            <!-- MEMBER PROFILE VIEW -->
+            <div id="profileView" class="hidden space-y-5">
+                <!-- Back Navigation Touch Target -->
+                <button onclick="showHomeView()" class="inline-flex items-center space-x-2 py-2 px-3 -ml-2 rounded-xl text-sm font-bold text-brand-600 dark:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-950/40 active:scale-95 transition-all">
+                    <i class="fa-solid fa-arrow-left text-base"></i>
+                    <span>Back to Directory</span>
+                </button>
+
+                <!-- Profile Mobile Card Banner -->
+                <div class="bg-gradient-to-b from-gray-100/90 to-white dark:from-gray-900 dark:to-gray-950 rounded-3xl p-6 text-center border border-gray-100 dark:border-gray-800 shadow-sm relative overflow-hidden">
+                    <div class="relative inline-block mb-3.5">
+                        <img id="detailPhoto" src="" alt="Profile Photo" class="w-32 h-32 rounded-full object-cover border-4 border-white dark:border-gray-800 shadow-lg">
+                        <span id="detailBadge" class="absolute bottom-1 right-1 bg-brand-600 text-white text-xs font-bold px-3 py-1 rounded-full border-2 border-white dark:border-gray-800 shadow-md">
+                            Sibling
+                        </span>
+                    </div>
+
+                    <h2 id="detailFullName" class="text-2xl font-black text-gray-900 dark:text-white tracking-tight">Full Name</h2>
+                    <p id="detailAge" class="text-xl font-extrabold text-brand-600 dark:text-brand-500 mt-1">0 years old</p>
+                    <p id="detailNextBirthday" class="text-xs font-semibold text-gray-500 dark:text-gray-400 mt-1 bg-gray-200/50 dark:bg-gray-800/50 inline-block px-3 py-1 rounded-full">Next Birthday</p>
+                </div>
+
+                <!-- Info Cards -->
+                <div class="space-y-3">
+                    <div class="bg-gray-50 dark:bg-gray-900/70 p-4 rounded-2xl flex items-center space-x-4 border border-gray-100 dark:border-gray-800 shadow-sm">
+                        <div class="w-11 h-11 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 text-xl">
+                            <i class="fa-solid fa-cake-candles"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Date of Birth</p>
+                            <p id="detailDob" class="text-base font-bold text-gray-800 dark:text-gray-200 truncate">-</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 dark:bg-gray-900/70 p-4 rounded-2xl flex items-center space-x-4 border border-gray-100 dark:border-gray-800 shadow-sm">
+                        <div class="w-11 h-11 rounded-2xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 text-xl">
+                            <i class="fa-solid fa-location-dot"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Place of Birth</p>
+                            <p id="detailBirthplace" class="text-base font-bold text-gray-800 dark:text-gray-200 truncate">-</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 dark:bg-gray-900/70 p-4 rounded-2xl flex items-center space-x-4 border border-gray-100 dark:border-gray-800 shadow-sm">
+                        <div class="w-11 h-11 rounded-2xl bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 text-xl">
+                            <i class="fa-solid fa-people-roof"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Relationship</p>
+                            <p id="detailRelationship" class="text-base font-bold text-gray-800 dark:text-gray-200 truncate">-</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 dark:bg-gray-900/70 p-4 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm">
+                        <div class="flex items-center space-x-2 mb-2">
+                            <i class="fa-solid fa-note-sticky text-amber-500 text-base"></i>
+                            <p class="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Additional Notes & Memories</p>
+                        </div>
+                        <p id="detailNotes" class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line font-medium pl-0.5">No notes recorded.</p>
+                    </div>
+                </div>
+
+                <!-- Admin Action Buttons (Hidden for Siblings) -->
+                <div id="adminActionButtons" class="hidden grid grid-cols-2 gap-3 pt-2">
+                    <button onclick="openEditModal()" class="w-full py-3.5 px-4 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 active:bg-gray-300 text-gray-900 dark:text-gray-100 font-bold rounded-2xl transition-all flex items-center justify-center space-x-2 text-sm active:scale-95 shadow-sm">
+                        <i class="fa-solid fa-pen-to-square text-base"></i>
+                        <span>Edit Profile</span>
+                    </button>
+                    <button onclick="confirmDeleteMember()" class="w-full py-3.5 px-4 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-600 dark:text-rose-400 font-bold rounded-2xl transition-all flex items-center justify-center space-x-2 text-sm active:scale-95 border border-rose-100 dark:border-rose-900/30 shadow-sm">
+                        <i class="fa-solid fa-trash-can text-base"></i>
+                        <span>Delete</span>
+                    </button>
+                </div>
+                
+                <div id="viewOnlyNotice" class="text-center py-2 text-xs font-semibold text-gray-400">
+                    <i class="fa-solid fa-lock text-brand-500 mr-1"></i> View-only mode for Siblings
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Floating Add Button (Admin Mom/Dad Only) -->
+        <div id="floatingActionBtn" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md p-4 pb-safe z-20 pointer-events-none">
+            <button onclick="openAddModal()" class="pointer-events-auto w-full bg-brand-600 active:bg-brand-700 hover:bg-brand-700 text-white font-bold py-4 px-6 rounded-2xl shadow-xl shadow-brand-600/30 flex items-center justify-center space-x-2.5 transition-all transform active:scale-98 text-base">
+                <i class="fa-solid fa-plus text-xl"></i>
+                <span>Add Family Member</span>
+            </button>
+        </div>
+
+        <!-- ROLE SWITCHER & PIN MODAL -->
+        <div id="roleModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-gray-900 w-full max-w-xs rounded-3xl p-6 space-y-4 shadow-2xl">
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-brand-100 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 rounded-2xl flex items-center justify-center mx-auto mb-2 text-xl">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">Access Settings</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Select mode or enter Mom & Dad PIN to edit.</p>
+                </div>
+
+                <div class="space-y-2">
+                    <!-- Switch to Viewer -->
+                    <button onclick="switchToViewerRole()" class="w-full py-3 px-4 rounded-xl border border-gray-200 dark:border-gray-700 font-bold text-xs flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200">
+                        <span><i class="fa-solid fa-eye text-blue-500 mr-2"></i>Sibling View-Only</span>
+                        <i id="viewerCheck" class="fa-solid fa-circle-check text-brand-500 text-base"></i>
+                    </button>
+
+                    <!-- Switch to Admin PIN Input -->
+                    <div id="pinSection" class="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl space-y-2 border border-gray-200 dark:border-gray-700">
+                        <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase">Mom & Dad PIN Access</label>
+                        <input type="password" id="adminPinInput" maxlength="6" placeholder="Enter 4-digit PIN" class="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg text-center font-bold tracking-widest text-base focus:outline-none focus:ring-2 focus:ring-brand-500 text-gray-900 dark:text-white">
+                        <p id="pinError" class="text-[10px] text-rose-500 font-bold hidden">Incorrect PIN. Try again.</p>
+                        <button onclick="unlockAdminRole()" class="w-full py-2.5 bg-brand-600 text-white font-bold rounded-lg text-xs shadow">
+                            Unlock Parent Admin
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-1">
+                    <button onclick="closeRoleModal()" class="w-full py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 font-bold rounded-xl text-xs">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADD / EDIT MEMBER MOBILE SHEET MODAL -->
+        <div id="memberModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center">
+            <div class="bg-white dark:bg-gray-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+                
+                <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0 bg-white dark:bg-gray-900">
+                    <div>
+                        <div class="w-10 h-1 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-2 sm:hidden"></div>
+                        <h3 id="modalTitle" class="text-lg font-bold text-gray-900 dark:text-white">Add Family Member</h3>
+                    </div>
+                    <button onclick="closeModal()" class="w-9 h-9 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 flex items-center justify-center active:bg-gray-200 dark:active:bg-gray-700">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <form id="memberForm" onsubmit="saveMember(event)" class="p-5 overflow-y-auto touch-scroll space-y-4 flex-1 pb-safe">
+                    <input type="hidden" id="memberId">
+
+                    <!-- Photo Upload -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Profile Photo</label>
+                        <div class="flex items-center space-x-4">
+                            <div class="relative">
+                                <img id="photoPreview" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=250" class="w-16 h-16 rounded-full object-cover border-2 border-brand-500 shadow-sm">
+                                <button type="button" onclick="document.getElementById('fileInput').click()" class="absolute bottom-0 right-0 bg-brand-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow-md active:scale-90">
+                                    <i class="fa-solid fa-camera"></i>
+                                </button>
+                            </div>
+                            <div class="flex-1 space-y-1">
+                                <button type="button" onclick="document.getElementById('fileInput').click()" class="text-xs bg-gray-100 dark:bg-gray-800 active:bg-gray-200 dark:active:bg-gray-700 font-bold px-3.5 py-2 rounded-xl text-gray-800 dark:text-gray-200 transition-colors">
+                                    Upload Photo
+                                </button>
+                                <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                                <p class="text-[11px] text-gray-400">Photos remain stored privately on your device.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Full Name -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Full Name *</label>
+                        <input type="text" id="inputFullName" required placeholder="e.g. Sarah Jenkins" class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-base font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none dark:text-white">
+                    </div>
+
+                    <!-- Date of Birth -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">
+                            Date of Birth * <span class="text-brand-600 dark:text-brand-400 font-normal text-[11px]">(Source of Truth)</span>
+                        </label>
+                        <input type="date" id="inputDob" required class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-base font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none dark:text-white">
+                    </div>
+
+                    <!-- Place of Birth -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Place of Birth</label>
+                        <input type="text" id="inputBirthplace" placeholder="e.g. Austin, Texas" class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-base font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none dark:text-white">
+                    </div>
+
+                    <!-- Relationship -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Relationship *</label>
+                        <select id="inputRelationship" required class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-base font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none dark:text-white">
+                            <option value="Sibling">Sibling (Brother / Sister)</option>
+                            <option value="Parent">Parent (Mother / Father)</option>
+                            <option value="Child">Child (Son / Daughter)</option>
+                            <option value="Spouse">Spouse / Partner</option>
+                            <option value="Grandparent">Grandparent</option>
+                            <option value="Extended">Extended Family (Aunt, Uncle, Cousin)</option>
+                            <option value="Other">Other Relative</option>
+                        </select>
+                    </div>
+
+                    <!-- Additional Notes -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Notes & Favorites</label>
+                        <textarea id="inputNotes" rows="3" placeholder="Add favorite foods, size preferences, memories, or fun facts..." class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-base font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none dark:text-white"></textarea>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-2">
+                        <button type="submit" class="w-full bg-brand-600 active:bg-brand-700 hover:bg-brand-700 text-white font-bold py-4 rounded-xl shadow-md transition-all text-base active:scale-98">
+                            Save Profile
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- DELETE CONFIRMATION MODAL -->
+        <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-gray-900 w-full max-w-xs rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+                <div class="w-14 h-14 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 flex items-center justify-center mx-auto">
+                    <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                </div>
+                <div>
+                    <h4 class="text-lg font-bold text-gray-900 dark:text-white">Remove Family Member?</h4>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-normal">This action cannot be undone. Their profile info will be permanently removed.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button onclick="closeDeleteModal()" class="py-3 px-3 bg-gray-100 dark:bg-gray-800 active:bg-gray-200 dark:active:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold rounded-xl text-xs">Cancel</button>
+                    <button onclick="executeDeleteMember()" class="py-3 px-3 bg-rose-600 active:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-md">Delete</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // State initialized completely empty
+        let members = [];
+        let currentFilter = 'all';
+        let selectedMemberId = null;
+        let currentPhotoBase64 = '';
+        let isAdmin = false; // Default to Viewer (Sibling) Mode
+        let adminPin = '1234'; // Default PIN
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initDarkMode();
+            loadMembers();
+            loadPin();
+            updateRoleUI();
+            renderFamilyList();
+        });
+
+        // Storage
+        function loadMembers() {
+            const stored = localStorage.getItem('family_memory_data');
+            if (stored) {
+                try {
+                    members = JSON.parse(stored);
+                } catch(e) {
+                    members = [];
+                }
+            } else {
+                members = [];
+                saveToStorage();
+            }
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('family_memory_data', JSON.stringify(members));
+        }
+
+        function loadPin() {
+            const savedPin = localStorage.getItem('family_admin_pin');
+            if (savedPin) adminPin = savedPin;
+        }
+
+        // Dark Mode Logic
+        function initDarkMode() {
+            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleDarkMode() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.theme = 'light';
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.theme = 'dark';
+            }
+        }
+
+        // Role & Security Modal
+        function toggleRoleModal() {
+            document.getElementById('pinError').classList.add('hidden');
+            document.getElementById('adminPinInput').value = '';
+            document.getElementById('roleModal').classList.remove('hidden');
+        }
+
+        function closeRoleModal() {
+            document.getElementById('roleModal').classList.add('hidden');
+        }
+
+        function switchToViewerRole() {
+            isAdmin = false;
+            updateRoleUI();
+            closeRoleModal();
+        }
+
+        function unlockAdminRole() {
+            const pin = document.getElementById('adminPinInput').value;
+            if (pin === adminPin) {
+                isAdmin = true;
+                updateRoleUI();
+                closeRoleModal();
+            } else {
+                document.getElementById('pinError').classList.remove('hidden');
+            }
+        }
+
+        function updateRoleUI() {
+            const label = document.getElementById('roleLabel');
+            const icon = document.getElementById('roleBadgeIcon');
+            const floatingBtn = document.getElementById('floatingActionBtn');
+            const adminButtons = document.getElementById('adminActionButtons');
+            const viewNotice = document.getElementById('viewOnlyNotice');
+            const check = document.getElementById('viewerCheck');
+
+            if (isAdmin) {
+                label.innerText = 'Parent Mode (Admin)';
+                icon.className = 'w-2 h-2 rounded-full bg-brand-500';
+                if (!selectedMemberId) floatingBtn.classList.remove('hidden');
+                adminButtons.classList.remove('hidden');
+                viewNotice.classList.add('hidden');
+                check.classList.add('hidden');
+            } else {
+                label.innerText = 'Sibling Mode (View Only)';
+                icon.className = 'w-2 h-2 rounded-full bg-blue-500';
+                floatingBtn.classList.add('hidden');
+                adminButtons.classList.add('hidden');
+                viewNotice.classList.remove('hidden');
+                check.classList.remove('hidden');
+            }
+        }
+
+        // Automatic Age Engine
+        function calculateAge(dobString) {
+            if (!dobString) return 0;
+            const birthDate = new Date(dobString);
+            const today = new Date();
+
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            return Math.max(0, age);
+        }
+
+        function getNextBirthdayInfo(dobString) {
+            if (!dobString) return '';
+            const today = new Date();
+            const birthDate = new Date(dobString);
+
+            let nextBday = new Date(today.getFullYear(), birthDate.getMonth(), birthDate.getDate());
+
+            if (today > nextBday && !(today.getDate() === nextBday.getDate() && today.getMonth() === nextBday.getMonth())) {
+                nextBday.setFullYear(today.getFullYear() + 1);
+            }
+
+            if (today.getDate() === birthDate.getDate() && today.getMonth() === birthDate.getMonth()) {
+                return '🎂 Today is their Birthday!';
+            }
+
+            const diffTime = Math.ceil((nextBday - today) / (1000 * 60 * 60 * 24));
+            return `Next Birthday in ${diffTime} day${diffTime === 1 ? '' : 's'}`;
+        }
+
+        function formatDate(dobString) {
+            if (!dobString) return '';
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            const parts = dobString.split('-');
+            if (parts.length === 3) {
+                const d = new Date(parts[0], parts[1] - 1, parts[2]);
+                return d.toLocaleDateString(undefined, options);
+            }
+            return new Date(dobString).toLocaleDateString(undefined, options);
+        }
+
+        // Render List
+        function renderFamilyList() {
+            const grid = document.getElementById('membersGrid');
+            const empty = document.getElementById('emptyState');
+            const searchVal = document.getElementById('searchInput').value.toLowerCase().trim();
+            const clearBtn = document.getElementById('clearSearch');
+
+            clearBtn.classList.toggle('hidden', searchVal.length === 0);
+
+            const filtered = members.filter(m => {
+                const matchesSearch = m.fullName.toLowerCase().includes(searchVal);
+                const matchesFilter = (currentFilter === 'all') || (m.relationship === currentFilter);
+                return matchesSearch && matchesFilter;
+            });
+
+            document.getElementById('countLabel').innerText = `${filtered.length} Family Member${filtered.length === 1 ? '' : 's'}`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            
+            grid.innerHTML = filtered.map(member => {
+                const age = calculateAge(member.dob);
+                const nextBday = getNextBirthdayInfo(member.dob);
+
+                return `
+                    <div onclick="showProfileView('${member.id}')" class="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-4 flex items-center space-x-4 shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-98">
+                        <img src="${member.photo}" alt="${member.fullName}" class="w-16 h-16 rounded-full object-cover border border-gray-100 dark:border-gray-800 shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-base font-bold text-gray-900 dark:text-white truncate">${escapeHtml(member.fullName)}</h3>
+                                <span class="bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-400 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0 ml-1">
+                                    ${member.relationship}
+                                </span>
+                            </div>
+                            <p class="text-sm font-bold text-brand-600 dark:text-brand-500 mt-0.5">${age} years old</p>
+                            <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5 truncate font-medium">${nextBday}</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-gray-300 dark:text-gray-700 text-xs shrink-0"></i>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            renderFamilyList();
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = 'filter-btn px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 transition-all active:scale-95';
+            });
+            
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.className = 'filter-btn px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-brand-600 text-white shadow-sm transition-all active:scale-95';
+            }
+            renderFamilyList();
+        }
+
+        // Profile View
+        function showProfileView(id) {
+            const member = members.find(m => m.id === id);
+            if (!member) return;
+
+            selectedMemberId = id;
+            const age = calculateAge(member.dob);
+
+            document.getElementById('detailPhoto').src = member.photo;
+            document.getElementById('detailFullName').innerText = member.fullName;
+            document.getElementById('detailAge').innerText = `${age} years old`;
+            document.getElementById('detailNextBirthday').innerText = getNextBirthdayInfo(member.dob);
+            document.getElementById('detailDob').innerText = formatDate(member.dob);
+            document.getElementById('detailBirthplace').innerText = member.birthplace || 'Not specified';
+            document.getElementById('detailRelationship').innerText = member.relationship;
+            document.getElementById('detailBadge').innerText = member.relationship;
+            document.getElementById('detailNotes').innerText = member.notes || 'No additional memories added yet.';
+
+            document.getElementById('homeView').classList.add('hidden');
+            document.getElementById('profileView').classList.remove('hidden');
+            document.getElementById('floatingActionBtn').classList.add('hidden');
+            
+            updateRoleUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showHomeView() {
+            selectedMemberId = null;
+            document.getElementById('profileView').classList.add('hidden');
+            document.getElementById('homeView').classList.remove('hidden');
+            updateRoleUI();
+            renderFamilyList();
+        }
+
+        // Modals Add / Edit
+        function openAddModal() {
+            if (!isAdmin) return;
+            selectedMemberId = null;
+            document.getElementById('modalTitle').innerText = 'Add Family Member';
+            document.getElementById('memberForm').reset();
+            document.getElementById('memberId').value = '';
+            currentPhotoBase64 = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=250';
+            document.getElementById('photoPreview').src = currentPhotoBase64;
+            
+            document.getElementById('memberModal').classList.remove('hidden');
+        }
+
+        function openEditModal() {
+            if (!isAdmin) return;
+            const member = members.find(m => m.id === selectedMemberId);
+            if (!member) return;
+
+            document.getElementById('modalTitle').innerText = 'Edit Family Member';
+            document.getElementById('memberId').value = member.id;
+            document.getElementById('inputFullName').value = member.fullName;
+            document.getElementById('inputDob').value = member.dob;
+            document.getElementById('inputBirthplace').value = member.birthplace || '';
+            document.getElementById('inputRelationship').value = member.relationship || 'Sibling';
+            document.getElementById('inputNotes').value = member.notes || '';
+            
+            currentPhotoBase64 = member.photo;
+            document.getElementById('photoPreview').src = currentPhotoBase64;
+
+            document.getElementById('memberModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('memberModal').classList.add('hidden');
+        }
+
+        function saveMember(e) {
+            e.preventDefault();
+            if (!isAdmin) return;
+            
+            const id = document.getElementById('memberId').value || Date.now().toString();
+            const fullName = document.getElementById('inputFullName').value.trim();
+            const dob = document.getElementById('inputDob').value;
+            const birthplace = document.getElementById('inputBirthplace').value.trim();
+            const relationship = document.getElementById('inputRelationship').value;
+            const notes = document.getElementById('inputNotes').value.trim();
+
+            const memberData = {
+                id,
+                fullName,
+                dob,
+                birthplace,
+                relationship,
+                notes,
+                photo: currentPhotoBase64 || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=250'
+            };
+
+            const existingIndex = members.findIndex(m => m.id === id);
+            if (existingIndex > -1) {
+                members[existingIndex] = memberData;
+            } else {
+                members.unshift(memberData);
+            }
+
+            saveToStorage();
+            closeModal();
+
+            if (selectedMemberId) {
+                showProfileView(id);
+            } else {
+                renderFamilyList();
+            }
+        }
+
+        function confirmDeleteMember() {
+            if (!isAdmin) return;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.add('hidden');
+        }
+
+        function executeDeleteMember() {
+            if (!isAdmin || !selectedMemberId) return;
+            members = members.filter(m => m.id !== selectedMemberId);
+            saveToStorage();
+            closeDeleteModal();
+            showHomeView();
+        }
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    currentPhotoBase64 = evt.target.result;
+                    document.getElementById('photoPreview').src = currentPhotoBase64;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
+
